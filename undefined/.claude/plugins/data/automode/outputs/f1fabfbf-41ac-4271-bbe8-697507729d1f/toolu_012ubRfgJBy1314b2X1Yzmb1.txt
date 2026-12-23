@@ -1,0 +1,429 @@
+ *
+ * @param <PigeonConfigsT> Type of the Pigeon® configs
+ */
+public class SwerveDrivetrainConstants<
+    PigeonConfigsT extends ParentConfiguration
+> {
+    /**
+     * Supported types for the drivetrain Pigeon®.
+     */
+    public enum PigeonArrangement {
+        /**
+         * Pigeon® 3.0.
+         */
+        Pigeon3(0),
+        /**
+         * Pigeon® 2.0.
+         */
+        Pigeon2(1);
+
+        public final int value;
+
+        PigeonArrangement(int initValue) {
+            this.value = initValue;
+        }
+
+        private static HashMap<Integer, PigeonArrangement> _map = null;
+        static {
+            _map = new HashMap<Integer, PigeonArrangement>();
+            for (PigeonArrangement type : PigeonArrangement.values()) {
+                _map.put(type.value, type);
+            }
+        }
+
+        /**
+         * Gets PigeonArrangement from specified value
+         *
+         * @param value Value of PigeonArrangement
+         * @return PigeonArrangement of specified value
+         */
+        public static PigeonArrangement valueOf(int value) {
+            PigeonArrangement retval = _map.get(value);
+            if (retval != null)
+                return retval;
+            return PigeonArrangement.values()[0];
+        }
+    }
+
+    /**
+     * The network the swerve drive is on. Note that all devices must be on the same
+     * CAN bus.
+     */
+    public CANBus Network = new CANBus();
+    /**
+     * The type of Pigeon® used by the drivetrain.
+     */
+    public PigeonArrangement PigeonType = PigeonArrangement.Pigeon3;
+    /**
+     * CAN ID of the Pigeon® on the drivetrain.
+     */
+    public int PigeonId = 0;
+    /**
+     * The configuration object to apply to the Pigeon®. This defaults to null. If
+     * this remains null, then the Pigeon® will not be configured (and whatever
+     * configs are on it remain on it). If this is not null, the Pigeon® will be
+     * overwritten with these configs.
+     */
+    public PigeonConfigsT PigeonConfigs = null;
+
+    /**
+     * Modifies the Network parameter and returns itself.
+     * <p>
+     * The network the swerve drive is on. Note that all devices must be on the same
+     * CAN bus.
+     *
+     * @param newNetwork Parameter to modify
+     * @return this object
+     */
+    public final SwerveDrivetrainConstants<PigeonConfigsT> withNetwork(CANBus newNetwork) {
+        this.Network = newNetwork;
+        return this;
+    }
+
+    /**
+     * Modifies the PigeonType parameter and returns itself.
+     * <p>
+     * The type of Pigeon® used by the drivetrain.
+     *
+     * @param newPigeonType Parameter to modify
+     * @return this object
+     */
+    public final SwerveDrivetrainConstants<PigeonConfigsT> withPigeonType(PigeonArrangement newPigeonType) {
+        this.PigeonType = newPigeonType;
+        return this;
+    }
+
+    /**
+     * Modifies the PigeonId parameter and returns itself.
+     * <p>
+     * CAN ID of the Pigeon® on the drivetrain.
+     *
+     * @param newPigeonId Parameter to modify
+     * @return this object
+     */
+    public final SwerveDrivetrainConstants<PigeonConfigsT> withPigeonId(int newPigeonId) {
+        this.PigeonId = newPigeonId;
+        return this;
+    }
+
+    /**
+     * Modifies the PigeonConfigs parameter and returns itself.
+     * <p>
+     * The configuration object to apply to the Pigeon®. This defaults to null. If
+     * this remains null, then the Pigeon® will not be configured (and whatever
+     * configs are on it remain on it). If this is not null, the Pigeon® will be
+     * overwritten with these configs.
+     *
+     * @param newPigeonConfigs Parameter to modify
+     * @return this object
+     */
+    public final SwerveDrivetrainConstants<PigeonConfigsT> withPigeonConfigs(PigeonConfigsT newPigeonConfigs) {
+        this.PigeonConfigs = newPigeonConfigs;
+        return this;
+    }
+
+    @SuppressWarnings("restricted")
+    final MemorySegment createNativeInstance(Arena arena) {
+        return c_ctre_phoenix6_swerve_create_drivetrain_constants(
+            Network.getNameUTF8Bytes(),
+            PigeonType.value,
+            PigeonId
+        );
+----
+ * (0-indexed) module.
+ *
+ * @param <DriveMotorT> Type of the drive motor
+ * @param <SteerMotorT> Type of the steer motor
+ * @param <EncoderT> Type of the steer encoder
+ * @param <PigeonT> Type of the Pigeon®
+ */
+public class SwerveDrivetrain<
+    DriveMotorT extends CommonTalon,
+    SteerMotorT extends CommonTalon,
+    EncoderT extends ParentDevice,
+    PigeonT extends CommonPigeon
+> implements AutoCloseable {
+    /**
+     * Functional interface for device constructors.
+     *
+     * @param <DeviceT> Type of the device to construct
+     */
+    @FunctionalInterface
+    public static interface DeviceConstructor<DeviceT> {
+        /**
+         * Constructs the device.
+         *
+         * @param id Device ID
+         * @param canbus Device CAN bus
+         * @return New device instance
+         */
+        DeviceT create(int id, CANBus canbus);
+    }
+    private final OdometryThread m_odometryThread = new OdometryThread();
+
+    /** Thread responsible for disposing the native drivetrain on shutdown. */
+    private Thread m_shutdownHook;
+
+    /**
+     * Constructs a CTRE SwerveDrivetrain using the specified constants.
+     * <p>
+     * This constructs the underlying hardware devices, so users should not construct
+     * the devices themselves. If they need the devices, they can access them through
+     * getters in the classes.
+     *
+     * @param driveMotorConstructor Constructor for the drive motor, such as {@code TalonFX::new}
+     * @param steerMotorConstructor Constructor for the steer motor, such as {@code TalonFX::new}
+     * @param encoderConstructor    Constructor for the azimuth encoder, such as {@code CANcoder::new}
+     * @param pigeonConstructor    Constructor for the Pigeon®, such as {@code Pigeon2::new}
+     * @param drivetrainConstants   Drivetrain-wide constants for the swerve drive
+     * @param modules               Constants for each specific module
+     */
+    public SwerveDrivetrain(
+        DeviceConstructor<DriveMotorT> driveMotorConstructor,
+        DeviceConstructor<SteerMotorT> steerMotorConstructor,
+        DeviceConstructor<EncoderT> encoderConstructor,
+        DeviceConstructor<PigeonT> pigeonConstructor,
+        SwerveDrivetrainConstants<?> drivetrainConstants,
+        SwerveModuleConstants<?, ?, ?>... modules
+    ) {
+        this(() -> {
+                try (final var arena = Arena.ofConfined()) {
+                    final var nativeDriveConstants = drivetrainConstants.createNativeInstance(arena);
+                    final var nativeModuleConstants = SwerveModuleConstants.createNativeInstance(arena, modules);
+
+                    final var drivetrain = c_ctre_phoenix6_swerve_create_drivetrain(nativeDriveConstants, nativeModuleConstants, modules.length);
+
+                    c_ctre_phoenix6_free_memory(nativeDriveConstants);
+                    c_ctre_phoenix6_free_memory(nativeModuleConstants);
+                    return drivetrain;
+                }
+            },
+            driveMotorConstructor, steerMotorConstructor,
+            encoderConstructor, pigeonConstructor,
+            drivetrainConstants, modules
+        );
+    }
+
+    /**
+     * Constructs a CTRE SwerveDrivetrain using the specified constants.
+     * <p>
+     * This constructs the underlying hardware devices, so users should not construct
+     * the devices themselves. If they need the devices, they can access them through
+     * getters in the classes.
+     *
+     * @param driveMotorConstructor   Constructor for the drive motor, such as {@code TalonFX::new}
+     * @param steerMotorConstructor   Constructor for the steer motor, such as {@code TalonFX::new}
+     * @param encoderConstructor      Constructor for the azimuth encoder, such as {@code CANcoder::new}
+     * @param pigeonConstructor    Constructor for the Pigeon®, such as {@code Pigeon2::new}
+     * @param drivetrainConstants     Drivetrain-wide constants for the swerve drive
+     * @param odometryUpdateFrequency The frequency to run the odometry loop. If
+     *                                unspecified or set to 0 Hz, this is 250 Hz on
+     *                                CAN FD, and 100 Hz on CAN 2.0.
+     * @param modules                 Constants for each specific module
+     */
+    public SwerveDrivetrain(
+        DeviceConstructor<DriveMotorT> driveMotorConstructor,
+        DeviceConstructor<SteerMotorT> steerMotorConstructor,
+        DeviceConstructor<EncoderT> encoderConstructor,
+        DeviceConstructor<PigeonT> pigeonConstructor,
+        SwerveDrivetrainConstants<?> drivetrainConstants,
+        double odometryUpdateFrequency,
+        SwerveModuleConstants<?, ?, ?>... modules
+    ) {
+        this(() -> {
+                try (final var arena = Arena.ofConfined()) {
+                    final var nativeDriveConstants = drivetrainConstants.createNativeInstance(arena);
+                    final var nativeModuleConstants = SwerveModuleConstants.createNativeInstance(arena, modules);
+
+                    final var drivetrain = c_ctre_phoenix6_swerve_create_drivetrain_with_freq(
+                        nativeDriveConstants, odometryUpdateFrequency, nativeModuleConstants, modules.length
+                    );
+
+                    c_ctre_phoenix6_free_memory(nativeDriveConstants);
+                    c_ctre_phoenix6_free_memory(nativeModuleConstants);
+                    return drivetrain;
+                }
+            },
+            driveMotorConstructor, steerMotorConstructor,
+            encoderConstructor, pigeonConstructor,
+            drivetrainConstants, modules
+        );
+    }
+
+    /**
+     * Constructs a CTRE SwerveDrivetrain using the specified constants.
+     * <p>
+     * This constructs the underlying hardware devices, so users should not construct
+     * the devices themselves. If they need the devices, they can access them through
+     * getters in the classes.
+     *
+     * @param driveMotorConstructor     Constructor for the drive motor, such as {@code TalonFX::new}
+     * @param steerMotorConstructor     Constructor for the steer motor, such as {@code TalonFX::new}
+     * @param encoderConstructor        Constructor for the azimuth encoder, such as {@code CANcoder::new}
+     * @param pigeonConstructor    Constructor for the Pigeon®, such as {@code Pigeon2::new}
+     * @param drivetrainConstants       Drivetrain-wide constants for the swerve drive
+     * @param odometryUpdateFrequency   The frequency to run the odometry loop. If
+     *                                  unspecified or set to 0 Hz, this is 250 Hz on
+     *                                  CAN FD, and 100 Hz on CAN 2.0.
+     * @param odometryStandardDeviation The standard deviation for odometry calculation
+     *                                  in the form [x, y, theta]ᵀ, with units in meters
+     *                                  and radians
+     * @param visionStandardDeviation   The standard deviation for vision calculation
+     *                                  in the form [x, y, theta]ᵀ, with units in meters
+     *                                  and radians
+     * @param modules                   Constants for each specific module
+     */
+    public SwerveDrivetrain(
+        DeviceConstructor<DriveMotorT> driveMotorConstructor,
+        DeviceConstructor<SteerMotorT> steerMotorConstructor,
+        DeviceConstructor<EncoderT> encoderConstructor,
+        DeviceConstructor<PigeonT> pigeonConstructor,
+        SwerveDrivetrainConstants<?> drivetrainConstants,
+        double odometryUpdateFrequency,
+        Matrix<N3, N1> odometryStandardDeviation,
+        Matrix<N3, N1> visionStandardDeviation,
+        SwerveModuleConstants<?, ?, ?>... modules
+    ) {
+        this(() -> {
+                try (final var arena = Arena.ofConfined()) {
+                    final var nativeDriveConstants = drivetrainConstants.createNativeInstance(arena);
+                    final var nativeModuleConstants = SwerveModuleConstants.createNativeInstance(arena, modules);
+
+                    final var drivetrain = c_ctre_phoenix6_swerve_create_drivetrain_with_stddev(
+                        nativeDriveConstants, odometryUpdateFrequency,
+                        arena.allocateFrom(ValueLayout.JAVA_DOUBLE, odometryStandardDeviation.getData()),
+                        arena.allocateFrom(ValueLayout.JAVA_DOUBLE, visionStandardDeviation.getData()),
+                        nativeModuleConstants, modules.length
+                    );
+
+                    c_ctre_phoenix6_free_memory(nativeDriveConstants);
+                    c_ctre_phoenix6_free_memory(nativeModuleConstants);
+                    return drivetrain;
+                }
+            },
+            driveMotorConstructor, steerMotorConstructor,
+            encoderConstructor, pigeonConstructor,
+            drivetrainConstants, modules
+        );
+----
+159-                return retval;
+160-            return SteerFeedbackType.values()[0];
+161-        }
+162-    }
+163-
+164-    /**
+165-     * Supported motor arrangements for the drive motors.
+166-     */
+167:    public enum DriveMotorArrangement {
+168-        /**
+169-         * Talon FX® integrated Kraken X60 brushless motor.
+170-         */
+171-        TalonFX_Integrated_KrakenX60(0),
+172-        /**
+173-         * Third party NEO brushless motor connected to a Talon FXS® over JST.
+--
+204-                return retval;
+205-            return DriveMotorArrangement.values()[0];
+206-        }
+207-    }
+208-
+209-    /**
+210-     * Supported motor arrangements for the steer motors.
+211-     */
+212:    public enum SteerMotorArrangement {
+213-        /**
+214-         * Talon FX® integrated Kraken X60 brushless motor.
+215-         */
+216-        TalonFX_Integrated_KrakenX60(0),
+217-        /**
+218-         * Talon FX® integrated Kraken X44 brushless motor.
+    public enum DriveMotorArrangement {
+        /**
+         * Talon FX® integrated Kraken X60 brushless motor.
+         */
+        TalonFX_Integrated_KrakenX60(0),
+        /**
+         * Third party NEO brushless motor connected to a Talon FXS® over JST.
+         */
+        TalonFXS_NEO_JST(1),
+        /**
+         * Third party VORTEX brushless motor connected to a Talon FXS® over JST.
+         */
+        TalonFXS_VORTEX_JST(2);
+
+        public final int value;
+
+        DriveMotorArrangement(int initValue) {
+            this.value = initValue;
+        }
+
+        private static HashMap<Integer, DriveMotorArrangement> _map = null;
+        static {
+            _map = new HashMap<Integer, DriveMotorArrangement>();
+            for (DriveMotorArrangement type : DriveMotorArrangement.values()) {
+                _map.put(type.value, type);
+            }
+        }
+
+        /**
+         * Gets DriveMotorArrangement from specified value
+         *
+         * @param value Value of DriveMotorArrangement
+         * @return DriveMotorArrangement of specified value
+         */
+        public static DriveMotorArrangement valueOf(int value) {
+            DriveMotorArrangement retval = _map.get(value);
+            if (retval != null)
+                return retval;
+            return DriveMotorArrangement.values()[0];
+        }
+    }
+
+    /**
+     * Supported motor arrangements for the steer motors.
+     */
+    public enum SteerMotorArrangement {
+        /**
+         * Talon FX® integrated Kraken X60 brushless motor.
+         */
+        TalonFX_Integrated_KrakenX60(0),
+        /**
+         * Talon FX® integrated Kraken X44 brushless motor.
+         */
+        TalonFX_Integrated_KrakenX44(1),
+        /**
+         * CTR Electronics Minion® brushless motor connected to a Talon FXS® over JST.
+         */
+        TalonFXS_Minion_JST(2),
+        /**
+         * Third party NEO brushless motor connected to a Talon FXS® over JST.
+         */
+        TalonFXS_NEO_JST(3),
+        /**
+         * Third party VORTEX brushless motor connected to a Talon FXS® over JST.
+         */
+        TalonFXS_VORTEX_JST(4),
+./SwerveDrivetrainConstants.java:29:    public enum PigeonArrangement {
+./SwerveDrivetrainConstants.java-30-        /**
+./SwerveDrivetrainConstants.java-31-         * Pigeon® 3.0.
+./SwerveDrivetrainConstants.java-32-         */
+./SwerveDrivetrainConstants.java-33-        Pigeon3(0),
+./SwerveDrivetrainConstants.java-34-        /**
+./SwerveDrivetrainConstants.java-35-         * Pigeon® 2.0.
+./SwerveDrivetrainConstants.java-36-         */
+./SwerveDrivetrainConstants.java-37-        Pigeon2(1);
+./SwerveDrivetrainConstants.java-38-
+./SwerveDrivetrainConstants.java-39-        public final int value;
+./SwerveDrivetrainConstants.java-40-
+./SwerveDrivetrainConstants.java-41-        PigeonArrangement(int initValue) {
+./SwerveDrivetrainConstants.java-42-            this.value = initValue;
+./SwerveDrivetrainConstants.java-43-        }
+./SwerveDrivetrainConstants.java-44-
+./SwerveDrivetrainConstants.java-45-        private static HashMap<Integer, PigeonArrangement> _map = null;
+./SwerveDrivetrainConstants.java-46-        static {
+./SwerveDrivetrainConstants.java-47-            _map = new HashMap<Integer, PigeonArrangement>();
+./SwerveDrivetrainConstants.java-48-            for (PigeonArrangement type : PigeonArrangement.values()) {
+./SwerveDrivetrainConstants.java-49-                _map.put(type.value, type);
+--- stderr ---
+
+Shell cwd was reset to c:\Users\ghabr\Code 2027\Chassis-Preseason-BioCore-2027Beta

@@ -1,0 +1,4 @@
+{"v":1,"kind":"guardian","at":1798064513577,"sessionId":"f1fabfbf-41ac-4271-bbe8-697507729d1f","event":"turn","turnId":"bab3b41e-2999-43e4-8a9c-d559e376741f","requests":6,"usd":0.35167289999999995,"outcomes":[],"closed":false}
+{"v":1,"kind":"guardian","at":1798064589198,"sessionId":"f1fabfbf-41ac-4271-bbe8-697507729d1f","event":"reduced","tool":"Bash","from":17351,"to":3442,"path":"undefined/.claude/plugins/data/automode/outputs/f1fabfbf-41ac-4271-bbe8-697507729d1f/toolu_012ubRfgJBy1314b2X1Yzmb1.txt"}
+{"v":1,"kind":"guardian","at":1798064677404,"sessionId":"f1fabfbf-41ac-4271-bbe8-697507729d1f","event":"turn","turnId":"a38ef748-9529-491f-8150-b1b2acf48f34","requests":13,"usd":0.23334569999999988,"outcomes":[],"closed":false}
+{"v":1,"kind":"guardian","at":1798064785890,"sessionId":"f1fabfbf-41ac-4271-bbe8-697507729d1f","event":"turn","turnId":"d64d6545-7d80-468f-b59e-9284777b2d86","requests":3,"usd":0.03715790000000008,"outcomes":[],"closed":false}

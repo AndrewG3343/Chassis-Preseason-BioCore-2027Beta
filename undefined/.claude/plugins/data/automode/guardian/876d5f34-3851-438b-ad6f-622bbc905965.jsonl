@@ -1,0 +1,5 @@
+{"v":1,"kind":"guardian","at":1798064938333,"sessionId":"876d5f34-3851-438b-ad6f-622bbc905965","event":"outcome","outcome":"check-passed","turnId":"bc16e380-d0f6-43bf-a40d-0ee8e1e625e2","requests":6}
+{"v":1,"kind":"guardian","at":1798064940152,"sessionId":"876d5f34-3851-438b-ad6f-622bbc905965","event":"turn","turnId":"bc16e380-d0f6-43bf-a40d-0ee8e1e625e2","requests":7,"usd":0.1665118,"outcomes":["check-passed"],"closed":true}
+{"v":1,"kind":"guardian","at":1798064940259,"sessionId":"876d5f34-3851-438b-ad6f-622bbc905965","event":"checkpoint","status":"open"}
+{"v":1,"kind":"guardian","at":1798064946524,"sessionId":"876d5f34-3851-438b-ad6f-622bbc905965","event":"turn","turnId":"bfaf4f3c-15d7-47b3-89a5-23a70d2c31e5","requests":2,"usd":0.007391599999999998,"outcomes":[],"closed":false}
+{"v":1,"kind":"guardian","at":1798064956067,"sessionId":"876d5f34-3851-438b-ad6f-622bbc905965","event":"turn","turnId":"6e43d33d-dcca-4b5f-9bd6-6807606508bb","requests":1,"usd":0,"outcomes":[],"closed":false}
