@@ -6,6 +6,8 @@ package frc.robot;
 
 import static org.wpilib.units.Units.*;
 
+import java.util.Optional;
+
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
@@ -18,6 +20,7 @@ import org.wpilib.command2.sysid.SysIdRoutine.Direction;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.LimelightCamera;
 
 public class RobotContainer {
     private double MaxSpeed = 0.5 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top
@@ -35,6 +38,7 @@ public class RobotContainer {
     private final DriveTelemtry logger = new DriveTelemtry(MaxSpeed);
 
     private final CommandXboxController driverController = new CommandXboxController(0);
+    private final LimelightCamera ll4ii = new LimelightCamera("limelight-fourii", Optional.empty());
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
 

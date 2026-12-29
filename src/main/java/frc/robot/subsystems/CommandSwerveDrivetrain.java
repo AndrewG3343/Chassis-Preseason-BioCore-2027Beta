@@ -42,11 +42,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private Notifier m_simNotifier = null;
     private double m_lastSimTime;
     //m_lastSimTime
-
-    /* Blue alliance sees forward as 0 degrees (toward red alliance wall) */
-    private static final Alliance kBlueAlliancePerspectiveRotation = Alliance.BLUE;
-    /* Red alliance sees forward as 180 degrees (toward blue alliance wall) */
-    private static final Alliance kRedAlliancePerspectiveRotation = Alliance.RED;
     /* Keep track if we've ever applied the operator perspective before or not */
     private boolean m_hasAppliedOperatorPerspective = false;
 
@@ -236,11 +231,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
          */
         if (!m_hasAppliedOperatorPerspective || RobotState.isDisabled()) {
             MatchState.getAlliance().ifPresent(allianceColor -> {
-              setOperatorForwardDirection(
-                    allianceColor == Alliance.RED
-                        ? kRedAlliancePerspectiveRotation
-                        : kBlueAlliancePerspectiveRotation
-                );
+              setOperatorForwardDirection(allianceColor);
                 m_hasAppliedOperatorPerspective = true;
             });
         }
