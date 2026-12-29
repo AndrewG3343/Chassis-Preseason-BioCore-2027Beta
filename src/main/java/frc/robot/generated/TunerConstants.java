@@ -13,6 +13,7 @@ import com.ctre.phoenix6.configs.*;
 import com.ctre.phoenix6.hardware.*;
 import com.ctre.phoenix6.signals.*;
 import com.ctre.phoenix6.swerve.*;
+import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants.PigeonArrangement;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.*;
 
 import frc.robot.subsystems.CommandSwerveDrivetrain;
@@ -105,9 +106,10 @@ public class TunerConstants {
     private static final Voltage kSteerFrictionVoltage = Volts.of(0.2);
     private static final Voltage kDriveFrictionVoltage = Volts.of(0.2);
 
-    public static final SwerveDrivetrainConstants DrivetrainConstants = new SwerveDrivetrainConstants()
+    public static final SwerveDrivetrainConstants<Pigeon2Configuration> DrivetrainConstants = new SwerveDrivetrainConstants<Pigeon2Configuration>()
         .withNetwork(kCANBus)
         .withPigeonId(kPigeonId)
+        .withPigeonType(PigeonArrangement.Pigeon2)
         .withPigeonConfigs(pigeonConfigs);
 
     private static final SwerveModuleConstantsFactory<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> ConstantCreator =
